@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#f97316">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PDR Tracker">
+<link rel="manifest" href="manifest.json">
+<title>PDR Landfill Tracker</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#0f1923;--surface:#1a2535;--card:#1e2d40;--border:#2a3d55;
+    --accent:#f97316;--green:#22c55e;--red:#ef4444;--text:#f0f4f8;--muted:#7a92a8;--radius:12px;
+  }
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px}
+  .header{background:var(--surface);padding:14px 16px 10px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+  .header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .logo{font-size:17px;font-weight:700}.logo span{color:var(--accent)}
+  .nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .tab{flex-shrink:0;padding:7px 14px;border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;background:none;border:1px solid var(--border);color:var(--muted);transition:all .2s}
+  .tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .page{display:none;padding:16px;max-width:600px;margin:0 auto}
+  .page.active{display:block}
+  .progress-card{background:linear-gradient(135deg,#1a2535,#1e2d40);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+  .progress-label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px}
+  .progress-label strong{color:var(--accent);font-size:15px}
+  .bar-track{height:12px;background:var(--border);border-radius:6px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),#fb923c);border-radius:6px;transition:width .5s ease;min-width:2px}
+  .progress-detail{font-size:12px;color:var(--muted);margin-top:6px;text-align:right}
+  .summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .metric{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px}
+  .metric-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+  .metric-value{font-size:20px;font-weight:600}
+  .metric-value.accent{color:var(--accent)}.metric-value.green{color:var(--green)}
+  .form-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+  .form-title{font-size:15px;font-weight:600;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em}
+  .field input{width:100%;height:42px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:15px;padding:0 12px;outline:none;transition:border .2s}
+  .field input:focus{border-color:var(--accent)}
+  .field input[type=date]{color-scheme:dark}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{width:100%;height:46px;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .2s}
+  .btn:active{opacity:.8}.btn-primary{background:var(--accent);color:#fff}
+  .btn-secondary{background:var(--border);color:var(--text);margin-top:8px}
+  .section-title{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px}
+  .trip-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:13px;margin-bottom:10px}
+  .trip-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .veh-tag{background:var(--accent);color:#fff;border-radius:6px;padding:3px 9px;font-size:12px;font-weight:700}
+  .trip-date{font-size:12px;color:var(--muted)}
+  .trip-row{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+  .trip-stat{font-size:13px;color:var(--muted)}.trip-stat strong{color:var(--text)}
+  .trip-total{font-size:14px;font-weight:600;color:var(--green)}
+  .veh-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:13px;margin-bottom:10px}
+  .veh-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .veh-name{font-size:15px;font-weight:600}
+  .veh-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .veh-stat{text-align:center}
+  .veh-stat-val{font-size:16px;font-weight:600;color:var(--accent)}
+  .veh-stat-label{font-size:11px;color:var(--muted);margin-top:2px}
+  .empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:14px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--green);color:#fff;padding:10px 20px;border-radius:24px;font-size:14px;font-weight:500;transition:transform .3s;z-index:999;white-space:nowrap}
+  .toast.show{transform:translateX(-50%) translateY(0)}.toast.error{background:var(--red)}
+  .loader{text-align:center;padding:30px;color:var(--muted);font-size:13px}
+  .spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin-right:8px;vertical-align:middle}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .sync-bar{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:space-between}
+  .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;margin-right:6px}
+  .sync-dot.offline{background:var(--red)}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">PDR <span>Landfill</span> Tracker</div>
+    <div style="font-size:11px;color:var(--muted)" id="syncStatus">● Live</div>
+  </div>
+  <div class="nav">
+    <button class="tab active" onclick="showPage('home')">Dashboard</button>
+    <button class="tab" onclick="showPage('log')">Log Trip</button>
+    <button class="tab" onclick="showPage('trips')">Trip Log</button>
+    <button class="tab" onclick="showPage('vehicles')">Vehicles</button>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-home">
+  <div style="height:12px"></div>
+  <div class="progress-card">
+    <div class="progress-label"><span>Work Order Progress (2,00,000 m³)</span><strong id="pct">0%</strong></div>
+    <div class="bar-track"><div class="bar-fill" id="bar" style="width:0%"></div></div>
+    <div class="progress-detail" id="progress-detail">Loading...</div>
+  </div>
+  <div class="summary-grid">
+    <div class="metric"><div class="metric-label">Total Trips</div><div class="metric-value accent" id="s-trips">—</div></div>
+    <div class="metric"><div class="metric-label">Tonnage</div><div class="metric-value" id="s-tons">—</div></div>
+    <div class="metric"><div class="metric-label">Total Expense</div><div class="metric-value accent" id="s-exp">—</div></div>
+    <div class="metric"><div class="metric-label">Vehicles Active</div><div class="metric-value green" id="s-veh">—</div></div>
+  </div>
+  <button class="btn btn-primary" onclick="showPage('log')">➕ Log a New Trip</button>
+  <button class="btn btn-secondary" onclick="loadData(true)" style="margin-top:8px">🔄 Refresh Data</button>
+</div>
+
+<!-- LOG TRIP -->
+<div class="page" id="page-log">
+  <div style="height:12px"></div>
+  <div class="form-card">
+    <div class="form-title">New Trip Entry</div>
+    <div class="field"><label>Vehicle Number</label><input id="fVeh" placeholder="AP 39 X 1234" autocomplete="off"></div>
+    <div class="field"><label>Date</label><input type="date" id="fDate"></div>
+    <div class="field-row">
+      <div class="field"><label>No. of Trips</label><input type="number" id="fTrips" placeholder="1" min="1"></div>
+      <div class="field"><label>Tonnage (T)</label><input type="number" id="fTons" placeholder="0.0" min="0" step="0.1"></div>
+    </div>
+    <div class="field"><label>Volume Filled (m³)</label><input type="number" id="fVol" placeholder="0" min="0"></div>
+  </div>
+  <div class="form-card">
+    <div class="form-title">Expenses</div>
+    <div class="field-row">
+      <div class="field"><label>Fuel (₹)</label><input type="number" id="fFuel" placeholder="0" min="0"></div>
+      <div class="field"><label>Driver Wages (₹)</label><input type="number" id="fWages" placeholder="0" min="0"></div>
+    </div>
+    <div class="field"><label>Other Expense (₹)</label><input type="number" id="fOther" placeholder="0" min="0"></div>
+  </div>
+  <button class="btn btn-primary" id="saveBtn" onclick="saveEntry()">✅ Save to Google Sheets</button>
+  <button class="btn btn-secondary" onclick="clearForm()">Clear</button>
+</div>
+
+<!-- TRIP LOG -->
+<div class="page" id="page-trips">
+  <div style="height:12px"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div class="section-title" style="margin:0">All Entries</div>
+    <button onclick="exportCSV()" style="background:var(--border);color:var(--text);border:none;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer">Export CSV</button>
+  </div>
+  <div id="trip-list"><div class="loader"><span class="spinner"></span>Loading from Google Sheets...</div></div>
+</div>
+
+<!-- VEHICLES -->
+<div class="page" id="page-vehicles">
+  <div style="height:12px"></div>
+  <div class="section-title">By Vehicle</div>
+  <div id="veh-list"><div class="loader"><span class="spinner"></span>Loading...</div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbyf1JVYy4ealWV24qoIaNv9w5krLkjysz82h6PEJ8RPK3JQn4jLDv2PD_3uAcT0CKsB/exec';
+const CONTRACT = 200000;
+let entries = [];
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+
+function toast(msg, err) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' error' : '');
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+function fmt(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
+function n(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function v(id) { return document.getElementById(id).value.trim(); }
+
+function showPage(p) {
+  document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.getElementById('page-' + p).classList.add('active');
+  const idx = ['home','log','trips','vehicles'].indexOf(p);
+  if (idx >= 0) document.querySelectorAll('.tab')[idx].classList.add('active');
+  if (p === 'home') updateDashboard();
+  if (p === 'trips') renderTrips();
+  if (p === 'vehicles') renderVehicles();
+}
+
+async function loadData(showMsg) {
+  if (showMsg) toast('Refreshing data...');
+  document.getElementById('syncStatus').innerHTML = '⏳ Syncing...';
+  try {
+    const res = await fetch(SHEET_URL + '?action=get');
+    const rows = await res.json();
+    entries = [];
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r[0] && !r[1]) continue;
+      entries.push({
+        date: r[0], vehicle: r[1], trips: Number(r[2])||0,
+        tons: Number(r[3])||0, vol: Number(r[4])||0,
+        fuel: Number(r[5])||0, wages: Number(r[6])||0,
+        other: Number(r[7])||0, total: Number(r[8])||0
+      });
+    }
+    document.getElementById('syncStatus').innerHTML = '<span style="color:var(--green)">● Live</span>';
+    updateDashboard();
+    renderTrips();
+    renderVehicles();
+    if (showMsg) toast('Data refreshed!');
+  } catch(e) {
+    document.getElementById('syncStatus').innerHTML = '<span style="color:var(--red)">● Offline</span>';
+    if (showMsg) toast('Could not connect to Sheets', true);
+  }
+}
+
+async function saveEntry() {
+  const veh = v('fVeh');
+  if (!veh) { toast('Enter vehicle number!', true); return; }
+  const fuel = n('fFuel'), wages = n('fWages'), other = n('fOther');
+  const total = fuel + wages + other;
+  const btn = document.getElementById('saveBtn');
+  btn.textContent = '⏳ Saving...';
+  btn.disabled = true;
+  const params = new URLSearchParams({
+    action: 'add',
+    date: v('fDate') || new Date().toISOString().split('T')[0],
+    vehicle: veh.toUpperCase(),
+    trips: document.getElementById('fTrips').value || 1,
+    tonnage: n('fTons'),
+    volume: n('fVol'),
+    fuel, wages, other, total
+  });
+  try {
+    await fetch(SHEET_URL + '?' + params);
+    toast('✅ Saved to Google Sheets!');
+    clearForm();
+    await loadData(false);
+  } catch(e) {
+    toast('Error saving. Check internet!', true);
+  }
+  btn.textContent = '✅ Save to Google Sheets';
+  btn.disabled = false;
+}
+
+function clearForm() {
+  ['fVeh','fTrips','fTons','fVol','fFuel','fWages','fOther'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+}
+
+function updateDashboard() {
+  const totTrips = entries.reduce((a,e) => a + e.trips, 0);
+  const totTons = entries.reduce((a,e) => a + e.tons, 0);
+  const totExp = entries.reduce((a,e) => a + e.total, 0);
+  const totVol = entries.reduce((a,e) => a + e.vol, 0);
+  const vehs = new Set(entries.map(e => e.vehicle)).size;
+  const pct = Math.min(100, (totVol / CONTRACT * 100));
+  document.getElementById('s-trips').textContent = totTrips;
+  document.getElementById('s-tons').textContent = totTons.toFixed(1) + ' T';
+  document.getElementById('s-exp').textContent = fmt(totExp);
+  document.getElementById('s-veh').textContent = vehs;
+  document.getElementById('pct').textContent = pct.toFixed(1) + '%';
+  document.getElementById('bar').style.width = pct + '%';
+  document.getElementById('progress-detail').textContent =
+    totVol.toLocaleString('en-IN') + ' m³ filled  |  Remaining: ' + (CONTRACT - totVol).toLocaleString('en-IN') + ' m³';
+}
+
+function renderTrips() {
+  const el = document.getElementById('trip-list');
+  if (!entries.length) { el.innerHTML = '<div class="empty">No entries yet.<br>Log a trip to get started.</div>'; return; }
+  el.innerHTML = [...entries].reverse().map(e => `
+    <div class="trip-card">
+      <div class="trip-header">
+        <span class="veh-tag">${e.vehicle}</span>
+        <span class="trip-date">${e.date}</span>
+      </div>
+      <div class="trip-row">
+        <span class="trip-stat">Trips: <strong>${e.trips}</strong></span>
+        <span class="trip-stat">Tonnage: <strong>${Number(e.tons).toFixed(1)} T</strong></span>
+        <span class="trip-stat">Volume: <strong>${Number(e.vol).toLocaleString('en-IN')} m³</strong></span>
+      </div>
+      <div class="trip-row">
+        <span class="trip-stat">Fuel: <strong>₹${Math.round(e.fuel).toLocaleString('en-IN')}</strong></span>
+        <span class="trip-stat">Wages: <strong>₹${Math.round(e.wages).toLocaleString('en-IN')}</strong></span>
+        <span class="trip-stat">Other: <strong>₹${Math.round(e.other).toLocaleString('en-IN')}</strong></span>
+      </div>
+      <div class="trip-total">Total Expense: ${fmt(e.total)}</div>
+    </div>
+  `).join('');
+}
+
+function renderVehicles() {
+  const el = document.getElementById('veh-list');
+  if (!entries.length) { el.innerHTML = '<div class="empty">No data yet.</div>'; return; }
+  const map = {};
+  entries.forEach(e => {
+    if (!map[e.vehicle]) map[e.vehicle] = {trips:0,tons:0,vol:0,exp:0};
+    map[e.vehicle].trips += e.trips;
+    map[e.vehicle].tons += e.tons;
+    map[e.vehicle].vol += e.vol;
+    map[e.vehicle].exp += e.total;
+  });
+  el.innerHTML = Object.entries(map).sort((a,b) => b[1].exp - a[1].exp).map(([v,d]) => `
+    <div class="veh-card">
+      <div class="veh-header">
+        <span class="veh-name">${v}</span>
+        <span style="font-size:13px;color:var(--green);font-weight:600">${fmt(d.exp)}</span>
+      </div>
+      <div class="veh-grid">
+        <div class="veh-stat"><div class="veh-stat-val">${d.trips}</div><div class="veh-stat-label">Trips</div></div>
+        <div class="veh-stat"><div class="veh-stat-val">${d.tons.toFixed(1)}</div><div class="veh-stat-label">Tonnes</div></div>
+        <div class="veh-stat"><div class="veh-stat-val">${d.vol.toLocaleString('en-IN')}</div><div class="veh-stat-label">m³</div></div>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--muted)">
+        Cost/trip: <strong style="color:var(--text)">${d.trips ? fmt(d.exp/d.trips) : '—'}</strong> &nbsp;|&nbsp;
+        Cost/tonne: <strong style="color:var(--text)">${d.tons ? fmt(d.exp/d.tons) : '—'}</strong>
+      </div>
+    </div>
+  `).join('');
+}
+
+function exportCSV() {
+  if (!entries.length) { toast('No data to export', true); return; }
+  const rows = [['Date','Vehicle','Trips','Tonnage(T)','Volume(m3)','Fuel(Rs)','Wages(Rs)','Other(Rs)','Total(Rs)']];
+  entries.forEach(e => rows.push([e.date,e.vehicle,e.trips,e.tons,e.vol,e.fuel,e.wages,e.other,Math.round(e.total)]));
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'PDR_Landfill_Log.csv';
+  a.click();
+}
+
+// Load data on start
+loadData(false);
+</script>
+</body>
+</html>
